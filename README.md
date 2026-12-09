@@ -1,0 +1,25 @@
+> [!CAUTION]
+> This code is entirely written by an LLM.  I use it myself and it does
+> what I expect, but I can't guarantee anything.\
+> I find it useful and does something I couldn't find elsewhere.
+
+# Fotomi
+
+A self-hosted photo and video library that implements a subset of the
+[Immich](https://immich.app) API, so the Immich mobile apps can back up to it.
+It also includes a basic web interface to expose these features.
+
+Login is via OIDC only.
+
+The main motivation for this is the immich itself and its ML container are
+fairly unhappy on alpine based containers and this is a deal breaker for me.
+I think if you're happy running normal containers, you should be looking at
+running Immich itself, but if you want a self container lightweight alternative
+that happens to work nicely on Alpine - look no further, or do, I'm not the 
+boss of you.
+
+## Documentation
+
+- [Configuration](docs/config.md)
+- [Implemented Immich API](docs/immich-api.md)
+- [Development](docs/dev.md)

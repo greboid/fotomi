@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>fotomi</title>
+  <link rel="icon" href="/static/fotomi.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="#/"><img src="/static/fotomi.svg" alt="" width="32" height="32"><h1>fotomi</h1></a>
+    <nav id="nav" hidden>
+      <a href="#/" data-view="timeline">Photos</a>
+      <a href="#/search" data-view="search">Search</a>
+      <a href="#/albums" data-view="albums">Albums</a>
+      <a href="#/map" data-view="map" hidden>Map</a>
+      <a href="#/people" data-view="people" hidden>People</a>
+      <a href="#/duplicates" data-view="duplicates" hidden>Duplicates</a>
+      <a href="#/shared" data-view="shared">Shared links</a>
+    </nav>
+    <div id="toolbar" hidden>
+      <span id="analysis-status" title="Machine learning status"></span>
+      <span id="upload-status"></span>
+      <label class="button">Upload<input id="upload-input" type="file" multiple accept="image/*,video/*" hidden></label>
+      <button id="logout" type="button">Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="login" class="auth" hidden>
+      <img src="/static/fotomi.svg" alt="" width="128" height="128">
+      <button id="login-button" type="button">Log in</button>
+      <p id="auth-error" class="error"></p>
+    </div>
+
+    <section id="view-timeline" class="view" hidden>
+      <div id="timeline"></div>
+      <p id="empty" hidden>No photos yet. Upload some, or point the Immich app at this server.</p>
+    </section>
+
+    <section id="view-search" class="view" hidden>
+      <form id="search-form" class="search-form">
+        <select id="search-mode" aria-label="Search by">
+          <option value="smart">Description</option>
+          <option value="ocr">Text in photo</option>
+          <option value="filename">Filename</option>
+        </select>
+        <input id="search-query" type="search" placeholder="Search your photos" aria-label="Search query" autocomplete="off">
+        <button type="submit">Search</button>
+      </form>
+      <p id="search-message" class="message"></p>
+      <div id="search-results" class="grid"></div>
+      <button id="search-more" type="button" class="more" hidden>Load more</button>
+    </section>
+
+    <section id="view-albums" class="view" hidden>
+      <div class="view-header">
+        <h2>Albums</h2>
+        <button id="album-new" type="button">New album</button>
+      </div>
+      <p id="albums-message" class="message"></p>
+      <div id="albums-list" class="albums"></div>
+    </section>
+
+    <section id="view-album" class="view" hidden>
+      <div class="album-header">
+        <div>
+          <input id="album-name" type="text" placeholder="Untitled" aria-label="Album name" autocomplete="off">
+          <input id="album-description" type="text" placeholder="Add a description" aria-label="Description" autocomplete="off">
+          <p id="album-count" class="message"></p>
+        </div>
+        <select id="album-order" aria-label="Order">
+          <option value="desc">Newest first</option>
+          <option value="asc">Oldest first</option>
+        </select>
+        <button id="album-share" type="button">Share</button>
+        <button id="album-delete" type="button">Delete album</button>
+      </div>
+      <div id="album-assets" class="grid"></div>
+      <button id="album-more" type="button" class="more" hidden>Load more</button>
+    </section>
+
+    <section id="view-map" class="view" hidden>
+      <div id="map"></div>
+      <p id="map-message" class="message"></p>
+      <div id="map-assets" class="grid"></div>
+    </section>
+
+    <section id="view-people" class="view" hidden>
+      <div class="view-header">
+        <h2>People</h2>
+        <label><input id="people-hidden" type="checkbox"> Show hidden</label>
+      </div>
+      <p id="people-message" class="message"></p>
+      <div id="people-list" class="people"></div>
+    </section>
+
+    <section id="view-person" class="view" hidden>
+      <div class="person-header">
+        <img id="person-thumb" class="face" alt="">
+        <div>
+          <input id="person-name" type="text" placeholder="Add a name" aria-label="Name" autocomplete="off">
+          <p id="person-count" class="message"></p>
+        </div>
+        <button id="person-hide" type="button"></button>
+      </div>
+      <div id="person-assets" class="grid"></div>
+      <button id="person-more" type="button" class="more" hidden>Load more</button>
+    </section>
+
+    <section id="view-shared" class="view" hidden>
+      <div class="view-header">
+        <h2>Shared links</h2>
+      </div>
+      <p id="shared-message" class="message"></p>
+      <div id="shared-list" class="shared-links"></div>
+    </section>
+
+    <section id="view-duplicates" class="view" hidden>
+      <div class="view-header">
+        <h2>Duplicates</h2>
+      </div>
+      <p id="duplicates-message" class="message"></p>
+      <div id="duplicates-list"></div>
+    </section>
+  </main>
+
+  <dialog id="share-dialog">
+    <form id="share-form" method="dialog">
+      <h2 id="share-heading">Share</h2>
+      <label>Description <input id="share-description" type="text" autocomplete="off"></label>
+      <label>Expires
+        <select id="share-expiry">
+          <option value="">Never</option>
+          <option value="3600">After 1 hour</option>
+          <option value="86400">After 1 day</option>
+          <option value="604800">After 7 days</option>
+          <option value="2592000">After 30 days</option>
+          <option value="31536000">After 1 year</option>
+        </select>
+      </label>
+      <label>Password <input id="share-password" type="text" autocomplete="off" placeholder="None"></label>
+      <label class="check"><input id="share-download" type="checkbox" checked> Allow downloads</label>
+      <label class="check"><input id="share-metadata" type="checkbox" checked> Show metadata (file names, dates, camera, location)</label>
+      <p id="share-error" class="error"></p>
+      <div id="share-result" hidden>
+        <input id="share-url" type="text" readonly aria-label="Link">
+        <button id="share-copy" type="button">Copy</button>
+      </div>
+      <div class="actions">
+        <button id="share-cancel" type="button">Close</button>
+        <button id="share-create" type="submit">Create link</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="viewer" hidden>
+    <button id="viewer-close" type="button" aria-label="Close">&times;</button>
+    <button id="viewer-toggle-details" type="button" aria-label="Show details" title="Details (i)">&#9432;</button>
+    <button id="viewer-prev" type="button" aria-label="Previous">&lsaquo;</button>
+    <div id="viewer-content"></div>
+    <button id="viewer-next" type="button" aria-label="Next">&rsaquo;</button>
+    <div id="viewer-info"></div>
+    <aside id="viewer-details" hidden>
+      <h2>Details</h2>
+      <dl id="viewer-details-list"></dl>
+    </aside>
+  </div>
+</body>
+</html>

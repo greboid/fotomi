@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Shared photos</title>
+  <link rel="stylesheet" href="/share-static/share.css">
+  <script src="/share-static/share.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1 id="title"></h1>
+    <p id="description"></p>
+    <p id="expiry"></p>
+  </header>
+
+  <main>
+    <p id="message"></p>
+    <form id="password-form" hidden>
+      <label for="password">This link is password protected.</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit">View</button>
+      <p id="password-error" class="error"></p>
+    </form>
+    <div id="grid"></div>
+  </main>
+
+  <div id="viewer" hidden>
+    <div id="viewer-content"></div>
+    <button id="viewer-prev" type="button" aria-label="Previous">‹</button>
+    <button id="viewer-next" type="button" aria-label="Next">›</button>
+    <div id="viewer-bar">
+      <span id="viewer-info"></span>
+      <a id="viewer-download" class="button" download hidden>Download</a>
+      <button id="viewer-close" type="button" aria-label="Close">✕</button>
+    </div>
+  </div>
+</body>
+</html>

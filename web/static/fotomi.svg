@@ -1,0 +1,287 @@
+<svg
+   width="1024"
+   height="1024"
+   viewBox="114 124 1028 1028"
+   role="img"
+   aria-labelledby="title desc"
+   version="1.1"
+   id="svg34"
+   xmlns="http://www.w3.org/2000/svg">
+  <title
+     id="title">fotomi</title>
+  <desc
+     id="desc">A colorful camera aperture with a white keyhole inside a house outline, on a transparent background.</desc>
+  <defs
+     id="defs31">
+    <linearGradient
+       id="roof"
+       x1="270"
+       y1="575"
+       x2="930"
+       y2="330"
+       gradientUnits="userSpaceOnUse">
+      <stop
+         stop-color="#ee5fae"
+         id="stop1" />
+      <stop
+         offset=".23"
+         stop-color="#ff6575"
+         id="stop2" />
+      <stop
+         offset=".52"
+         stop-color="#ffad40"
+         id="stop3" />
+      <stop
+         offset=".72"
+         stop-color="#ffd32c"
+         id="stop4" />
+      <stop
+         offset="1"
+         stop-color="#ffbc2b"
+         id="stop5" />
+    </linearGradient>
+    <linearGradient
+       id="chimney"
+       x1="786"
+       y1="308"
+       x2="895"
+       y2="471"
+       gradientUnits="userSpaceOnUse">
+      <stop
+         stop-color="#ffda3d"
+         id="stop6" />
+      <stop
+         offset="1"
+         stop-color="#ffb82d"
+         id="stop7" />
+    </linearGradient>
+    <linearGradient
+       id="house"
+       x1="321"
+       y1="750"
+       x2="930"
+       y2="791"
+       gradientUnits="userSpaceOnUse">
+      <stop
+         stop-color="#9c4df1"
+         id="stop8" />
+      <stop
+         offset=".28"
+         stop-color="#6351f8"
+         id="stop9" />
+      <stop
+         offset=".54"
+         stop-color="#2675f5"
+         id="stop10" />
+      <stop
+         offset=".82"
+         stop-color="#21b7f1"
+         id="stop11" />
+      <stop
+         offset="1"
+         stop-color="#20c6c5"
+         id="stop12" />
+    </linearGradient>
+    <linearGradient
+       id="left-shade"
+       x1="0"
+       y1="0"
+       x2="0"
+       y2="1">
+      <stop
+         stop-color="#0c0b31"
+         stop-opacity=".75"
+         id="stop13" />
+      <stop
+         offset="1"
+         stop-color="#0c0b31"
+         stop-opacity="0"
+         id="stop14" />
+    </linearGradient>
+    <linearGradient
+       id="right-shade"
+       x1="0"
+       y1="0"
+       x2="0"
+       y2="1">
+      <stop
+         stop-color="#0c0b31"
+         stop-opacity=".8"
+         id="stop15" />
+      <stop
+         offset="1"
+         stop-color="#0c0b31"
+         stop-opacity="0"
+         id="stop16" />
+    </linearGradient>
+    <linearGradient
+       id="coral"
+       x1="488"
+       y1="632"
+       x2="627"
+       y2="449"
+       gradientUnits="userSpaceOnUse">
+      <stop
+         stop-color="#ff5077"
+         id="stop17" />
+      <stop
+         offset=".65"
+         stop-color="#ff885c"
+         id="stop18" />
+      <stop
+         offset="1"
+         stop-color="#ffad4f"
+         id="stop19" />
+    </linearGradient>
+    <linearGradient
+       id="gold"
+       x1="660"
+       y1="469"
+       x2="805"
+       y2="631"
+       gradientUnits="userSpaceOnUse">
+      <stop
+         stop-color="#ffe066"
+         id="stop20" />
+      <stop
+         offset="1"
+         stop-color="#ffb72c"
+         id="stop21" />
+    </linearGradient>
+    <linearGradient
+       id="mint"
+       x1="738"
+       y1="623"
+       x2="822"
+       y2="836"
+       gradientUnits="userSpaceOnUse">
+      <stop
+         stop-color="#a2ee96"
+         id="stop22" />
+      <stop
+         offset="1"
+         stop-color="#2ad7ce"
+         id="stop23" />
+    </linearGradient>
+    <linearGradient
+       id="cyan"
+       x1="729"
+       y1="734"
+       x2="650"
+       y2="928"
+       gradientUnits="userSpaceOnUse">
+      <stop
+         stop-color="#63d8fc"
+         id="stop24" />
+      <stop
+         offset="1"
+         stop-color="#08a7f4"
+         id="stop25" />
+    </linearGradient>
+    <linearGradient
+       id="violet-blue"
+       x1="425"
+       y1="756"
+       x2="632"
+       y2="901"
+       gradientUnits="userSpaceOnUse">
+      <stop
+         stop-color="#a26dfb"
+         id="stop26" />
+      <stop
+         offset="1"
+         stop-color="#3a91fb"
+         id="stop27" />
+    </linearGradient>
+    <linearGradient
+       id="magenta"
+       x1="450"
+       y1="575"
+       x2="461"
+       y2="771"
+       gradientUnits="userSpaceOnUse">
+      <stop
+         stop-color="#e66bef"
+         id="stop28" />
+      <stop
+         offset="1"
+         stop-color="#a354f4"
+         id="stop29" />
+    </linearGradient>
+    <linearGradient
+       id="key"
+       x1="0"
+       y1="0"
+       x2="0"
+       y2="1">
+      <stop
+         stop-color="#fff"
+         id="stop30" />
+      <stop
+         offset="1"
+         stop-color="#f3f2f7"
+         id="stop31" />
+    </linearGradient>
+  </defs>
+  <g
+     id="home">
+    <path
+       d="M337 565 V814 Q337 965 489 971 H760 Q913 971 913 814 V565"
+       fill="none"
+       stroke="url(#house)"
+       stroke-width="63"
+       stroke-linecap="round"
+       id="path31" />
+    <path
+       d="M305.5 565 H368.5 V700 H305.5Z"
+       fill="url(#left-shade)"
+       id="path32" />
+    <path
+       d="M881.5 565 H944.5 V710 H881.5Z"
+       fill="url(#right-shade)"
+       id="path33" />
+    <rect
+       x="784"
+       y="306"
+       width="113"
+       height="178"
+       rx="29"
+       fill="url(#chimney)"
+       id="rect33" />
+    <path
+       d="M307 551 L590 333 Q622 306 654 333 L947 551"
+       fill="none"
+       stroke="url(#roof)"
+       stroke-width="99"
+       stroke-linecap="round"
+       stroke-linejoin="round"
+       id="path34" />
+  </g>
+  <g
+     id="aperture">
+    <path
+       id="blade-coral"
+       fill="url(#coral)"
+       d="M467 516 C519 468 583 446 644 447 Q670 447 688 455 Q694 457 688 464 L515 652 462 536 Q455 525 467 516Z" />
+    <path
+       id="blade-gold"
+       fill="url(#gold)"
+       d="M704 470 Q709 465 719 470 C786 505 833 561 847 628 Q849 636 839 634 L599 583Z" />
+    <path
+       id="blade-mint"
+       fill="url(#mint)"
+       d="M709 622 846 650 Q851 651 853 661 C865 726 842 791 803 840 Q799 845 794 835 L709 630 Q705 622 709 622Z" />
+    <path
+       id="blade-cyan"
+       fill="url(#cyan)"
+       d="M730 729 779 853 Q781 859 774 864 C720 914 646 934 567 915 L724 731 Q728 725 730 729Z" />
+    <path
+       id="blade-violet"
+       fill="url(#violet-blue)"
+       d="M409 757 652 811 551 905 Q547 911 539 907 C474 883 429 831 409 767 Q404 756 409 757Z" />
+    <path
+       id="blade-magenta"
+       fill="url(#magenta)"
+       d="M450 544 545 766 408 744 Q400 742 399 734 C385 669 406 601 443 550 Q449 541 450 544Z" />
+  </g>
+</svg>
