@@ -1,4 +1,4 @@
-FROM git.mouse-lake.ts.net/containers/golang:latest AS builder
+FROM golang:1.27.5-alpine3.25 AS builder
 
 ENV CGO_ENABLED=0
 
@@ -10,7 +10,7 @@ RUN mkdir -p /rootfs/data && \
     chown -R 65532:65532 /rootfs/data && \
     go build -trimpath -ldflags "-s -w -I /lib/ld-musl-$(uname -m).so.1" -o /rootfs/fotomi .
 
-FROM alpine:3.24.4
+FROM alpine:3.25.0
 
 RUN apk add --no-cache ffmpeg libraw onnxruntime tzdata vips vips-heif vips-jxl && \
     adduser -D -H -u 65532 nonroot
