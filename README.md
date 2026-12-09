@@ -1,7 +1,7 @@
 > [!CAUTION]
 > This code is entirely written by an LLM.  I use it myself and it does
 > what I expect, but I can't guarantee anything.\
-> I find it useful and does something I couldn't find elsewhere.
+> I find it useful and it does something I couldn't find elsewhere.
 
 # Fotomi
 
@@ -11,11 +11,11 @@ It also includes a basic web interface to expose these features.
 
 Login is via OIDC only.
 
-The main motivation for this is the immich itself and its ML container are
-fairly unhappy on alpine based containers and this is a deal breaker for me.
+The main motivation for this is that Immich itself and its ML container are
+fairly unhappy on Alpine-based containers and this is a deal breaker for me.
 I think if you're happy running normal containers, you should be looking at
-running Immich itself, but if you want a self container lightweight alternative
-that happens to work nicely on Alpine - look no further, or do, I'm not the 
+running Immich itself, but if you want a self-contained, lightweight alternative
+that happens to work nicely on Alpine - look no further, or do, I'm not the
 boss of you.
 
 ## Documentation
