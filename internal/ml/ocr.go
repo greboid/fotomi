@@ -481,23 +481,11 @@ func perspectiveCrop(img *RGB, box quad, w, h int) *RGB {
 			d := c[6]*fx + c[7]*fy + 1
 			sx := (c[0]*fx+c[1]*fy+c[2])/d - 0.5
 			sy := (c[3]*fx+c[4]*fy+c[5])/d - 0.5
-			x0, y0 := int(math.Floor(sx)), int(math.Floor(sy))
-			ax, ay := sx-float64(x0), sy-float64(y0)
 			o := (y*w + x) * 3
-			for ch := range 3 {
-				v := (1-ax)*(1-ay)*img.edge(x0, y0, ch) + ax*(1-ay)*img.edge(x0+1, y0, ch) +
-					(1-ax)*ay*img.edge(x0, y0+1, ch) + ax*ay*img.edge(x0+1, y0+1, ch)
-				out.Pix[o+ch] = clamp8(v)
-			}
+			img.bilinear(sx, sy, true, out.Pix[o:o+3])
 		}
 	}
 	return out
-}
-
-func (m *RGB) edge(x, y, c int) float64 {
-	x = min(max(x, 0), m.W-1)
-	y = min(max(y, 0), m.H-1)
-	return float64(m.Pix[(y*m.W+x)*3+c])
 }
 
 // rotate90 rotates anticlockwise.

@@ -234,7 +234,7 @@ type AssetFace struct {
 const faceColumns = `id, asset_id, owner_id, person_id, image_width, image_height, x1, y1, x2, y2, score, embedding,
 	source_type, update_id`
 
-func scanFace(row interface{ Scan(...any) error }) (*AssetFace, error) {
+func scanFace(row rowScanner) (*AssetFace, error) {
 	var f AssetFace
 	var emb []byte
 	if err := row.Scan(&f.ID, &f.AssetID, &f.OwnerID, &f.PersonID, &f.ImageWidth, &f.ImageHeight, &f.X1, &f.Y1,
@@ -249,19 +249,7 @@ func scanFace(row interface{ Scan(...any) error }) (*AssetFace, error) {
 }
 
 func scanFaces(rows *sql.Rows, err error) ([]*AssetFace, error) {
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var faces []*AssetFace
-	for rows.Next() {
-		f, err := scanFace(rows)
-		if err != nil {
-			return nil, err
-		}
-		faces = append(faces, f)
-	}
-	return faces, rows.Err()
+	return scanAll(rows, err, scanFace)
 }
 
 // SetFaces returns the stored faces and the IDs of people who lost faces.
@@ -322,19 +310,10 @@ func clearRemovedFeatureFaces(ctx context.Context, tx *sql.Tx, people []string) 
 
 // FaceEmbeddings skips manually added faces, which have no embedding.
 func (s *Store) FaceEmbeddings(ctx context.Context, fn func(*AssetFace)) error {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+faceColumns+" FROM asset_faces WHERE length(embedding) > 0")
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		f, err := scanFace(rows)
-		if err != nil {
-			return err
-		}
+	return queryEach(ctx, s.db, scanFace, func(f *AssetFace) error {
 		fn(f)
-	}
-	return rows.Err()
+		return nil
+	}, "SELECT "+faceColumns+" FROM asset_faces WHERE length(embedding) > 0")
 }
 
 func (s *Store) FaceByID(ctx context.Context, id string) (*AssetFace, error) {
@@ -391,20 +370,7 @@ func (s *Store) DeleteFace(ctx context.Context, ownerID, id string) (*AssetFace,
 }
 
 func (s *Store) FacePeople(ctx context.Context, ownerID string) (map[string]string, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT id, person_id FROM asset_faces WHERE owner_id = ? AND person_id IS NOT NULL", ownerID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	m := map[string]string{}
-	for rows.Next() {
-		var face, person string
-		if err := rows.Scan(&face, &person); err != nil {
-			return nil, err
-		}
-		m[face] = person
-	}
-	return m, rows.Err()
+	return scanStringMap(s.db.QueryContext(ctx, "SELECT id, person_id FROM asset_faces WHERE owner_id = ? AND person_id IS NOT NULL", ownerID))
 }
 
 func (s *Store) OwnersWithUnassignedFaces(ctx context.Context) ([]string, error) {
@@ -456,7 +422,7 @@ const personColumns = `p.id, p.owner_id, p.name, p.birth_date, p.color, p.is_hid
 
 const personFrom = " FROM people p LEFT JOIN asset_faces f ON f.id = p.face_id"
 
-func scanPerson(row interface{ Scan(...any) error }, extra ...any) (*Person, error) {
+func scanPerson(row rowScanner, extra ...any) (*Person, error) {
 	var p Person
 	var created, updated string
 	dest := append([]any{&p.ID, &p.OwnerID, &p.Name, &p.BirthDate, &p.Color, &p.IsHidden, &p.IsFavorite, &p.FaceID,
@@ -470,6 +436,10 @@ func scanPerson(row interface{ Scan(...any) error }, extra ...any) (*Person, err
 	p.CreatedAt = parseTime(created)
 	p.UpdatedAt = parseTime(updated)
 	return &p, nil
+}
+
+func scanPersonRow(row rowScanner) (*Person, error) {
+	return scanPerson(row)
 }
 
 // CreatePerson also assigns faceID to the new person.
@@ -594,20 +564,8 @@ func (s *Store) SetPersonThumbnail(ctx context.Context, id, path string) error {
 }
 
 func (s *Store) PeopleMissingThumbnails(ctx context.Context) ([]*Person, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+personColumns+personFrom+" WHERE p.thumbnail_path = '' AND p.face_id IS NOT NULL")
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var people []*Person
-	for rows.Next() {
-		p, err := scanPerson(rows)
-		if err != nil {
-			return nil, err
-		}
-		people = append(people, p)
-	}
-	return people, rows.Err()
+	return queryAll(ctx, s.db, scanPersonRow,
+		"SELECT "+personColumns+personFrom+" WHERE p.thumbnail_path = '' AND p.face_id IS NOT NULL")
 }
 
 func (s *Store) PeopleWithoutFeatureFace(ctx context.Context) ([]string, error) {
@@ -727,20 +685,10 @@ func (s *Store) ClearMissingFeatureFaces(ctx context.Context) error {
 func (s *Store) DeleteEmptyPeople(ctx context.Context) ([]*Person, error) {
 	var removed []*Person
 	err := s.write(ctx, func(tx *sql.Tx) error {
-		rows, err := tx.QueryContext(ctx, "SELECT "+personColumns+personFrom+
+		var err error
+		removed, err = queryAll(ctx, tx, scanPersonRow, "SELECT "+personColumns+personFrom+
 			" WHERE p.name = '' AND NOT EXISTS (SELECT 1 FROM asset_faces c WHERE c.person_id = p.id)")
 		if err != nil {
-			return err
-		}
-		for rows.Next() {
-			p, err := scanPerson(rows)
-			if err != nil {
-				_ = rows.Close()
-				return err
-			}
-			removed = append(removed, p)
-		}
-		if err := rows.Close(); err != nil {
 			return err
 		}
 		for _, p := range removed {
@@ -986,20 +934,4 @@ func (s *Store) AssetsByIDs(ctx context.Context, ids []string) ([]*Asset, error)
 		}
 	}
 	return result, nil
-}
-
-func scanStrings(rows *sql.Rows, err error) ([]string, error) {
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []string
-	for rows.Next() {
-		var s string
-		if err := rows.Scan(&s); err != nil {
-			return nil, err
-		}
-		out = append(out, s)
-	}
-	return out, rows.Err()
 }

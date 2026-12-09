@@ -81,7 +81,7 @@ const assetColumns = `id, owner_id, device_asset_id, device_id, type, original_p
 	deleted_at, live_photo_video_id, update_id, duplicate_id, city, state, country, sidecar_path,
 	encoded_video_path, transcode_key`
 
-func scanAsset(row interface{ Scan(...any) error }) (*Asset, error) {
+func scanAsset(row rowScanner) (*Asset, error) {
 	var a Asset
 	var fileCreated, fileModified, localDate, created, updated string
 	var deleted sql.NullString
@@ -115,19 +115,7 @@ func scanAsset(row interface{ Scan(...any) error }) (*Asset, error) {
 }
 
 func scanAssets(rows *sql.Rows, err error) ([]*Asset, error) {
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var assets []*Asset
-	for rows.Next() {
-		a, err := scanAsset(rows)
-		if err != nil {
-			return nil, err
-		}
-		assets = append(assets, a)
-	}
-	return assets, rows.Err()
+	return scanAll(rows, err, scanAsset)
 }
 
 // CreateAsset returns the existing asset and ErrDuplicate if the owner already has the checksum.
@@ -242,42 +230,16 @@ func (s *Store) SetDerivatives(ctx context.Context, id string, d Derivatives) er
 }
 
 func (s *Store) AssetIDsMissingDerivatives(ctx context.Context) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx,
+	return scanStrings(s.db.QueryContext(ctx,
 		"SELECT id FROM assets WHERE thumbnail_path IS NULL AND type IN (?, ?) ORDER BY created_at",
-		AssetTypeImage, AssetTypeVideo)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var ids []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	return ids, rows.Err()
+		AssetTypeImage, AssetTypeVideo))
 }
 
 // VideosNeedingTranscode returns videos not yet processed with the settings identified by key.
 func (s *Store) VideosNeedingTranscode(ctx context.Context, key string) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx,
+	return scanStrings(s.db.QueryContext(ctx,
 		"SELECT id FROM assets WHERE type = ? AND transcode_key IS NOT ? ORDER BY created_at",
-		AssetTypeVideo, key)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var ids []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	return ids, rows.Err()
+		AssetTypeVideo, key))
 }
 
 // SetEncodedVideo does not change the update ID, as clients never see the path. It returns ErrNotFound if the
@@ -410,20 +372,7 @@ func (s *Store) EmptyTrash(ctx context.Context, ownerID string) ([]*Asset, error
 }
 
 func (s *Store) trashedIDs(ctx context.Context, ownerID string) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT id FROM assets WHERE owner_id = ? AND deleted_at IS NOT NULL", ownerID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var ids []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	return ids, rows.Err()
+	return scanStrings(s.db.QueryContext(ctx, "SELECT id FROM assets WHERE owner_id = ? AND deleted_at IS NOT NULL", ownerID))
 }
 
 func (s *Store) SetFavorite(ctx context.Context, ownerID string, ids []string, favorite bool) error {

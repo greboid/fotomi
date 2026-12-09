@@ -21,23 +21,9 @@ type SyncRange struct {
 }
 
 func (s *Store) SyncAssets(ctx context.Context, ownerID string, r SyncRange, fn func(*Asset) error) error {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+assetColumns+
+	return queryEach(ctx, s.db, scanAsset, fn, "SELECT "+assetColumns+
 		" FROM assets WHERE owner_id = ? AND update_id > ? AND update_id < ? ORDER BY update_id",
 		ownerID, r.After, r.Before)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		a, err := scanAsset(rows)
-		if err != nil {
-			return err
-		}
-		if err := fn(a); err != nil {
-			return err
-		}
-	}
-	return rows.Err()
 }
 
 type AssetDeletion struct {
@@ -46,61 +32,23 @@ type AssetDeletion struct {
 }
 
 func (s *Store) SyncAssetDeletions(ctx context.Context, ownerID string, r SyncRange, fn func(AssetDeletion) error) error {
-	rows, err := s.db.QueryContext(ctx,
-		"SELECT id, asset_id FROM asset_audit WHERE owner_id = ? AND id > ? AND id < ? ORDER BY id",
-		ownerID, r.After, r.Before)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
+	return queryEach(ctx, s.db, func(row rowScanner) (AssetDeletion, error) {
 		var d AssetDeletion
-		if err := rows.Scan(&d.ID, &d.AssetID); err != nil {
-			return err
-		}
-		if err := fn(d); err != nil {
-			return err
-		}
-	}
-	return rows.Err()
+		err := row.Scan(&d.ID, &d.AssetID)
+		return d, err
+	}, fn, "SELECT id, asset_id FROM asset_audit WHERE owner_id = ? AND id > ? AND id < ? ORDER BY id",
+		ownerID, r.After, r.Before)
 }
 
 // If userID is set only that user is considered.
 func (s *Store) SyncUsers(ctx context.Context, userID string, r SyncRange, fn func(*User) error) error {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+userColumns+
+	return queryEach(ctx, s.db, scanUser, fn, "SELECT "+userColumns+
 		" FROM users WHERE (? = '' OR id = ?) AND update_id > ? AND update_id < ? ORDER BY update_id",
 		userID, userID, r.After, r.Before)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		u, err := scanUser(rows)
-		if err != nil {
-			return err
-		}
-		if err := fn(u); err != nil {
-			return err
-		}
-	}
-	return rows.Err()
 }
 
 func (s *Store) SyncCheckpoints(ctx context.Context, sessionID string) (map[string]string, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT type, ack FROM sync_checkpoints WHERE session_id = ?", sessionID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	checkpoints := map[string]string{}
-	for rows.Next() {
-		var typ, ack string
-		if err := rows.Scan(&typ, &ack); err != nil {
-			return nil, err
-		}
-		checkpoints[typ] = ack
-	}
-	return checkpoints, rows.Err()
+	return scanStringMap(s.db.QueryContext(ctx, "SELECT type, ack FROM sync_checkpoints WHERE session_id = ?", sessionID))
 }
 
 func (s *Store) SetSyncCheckpoints(ctx context.Context, sessionID string, acks map[string]string) error {
@@ -154,22 +102,8 @@ func (s *Store) ResetSyncProgress(ctx context.Context, sessionID string) error {
 }
 
 func (s *Store) SyncPeople(ctx context.Context, ownerID string, r SyncRange, fn func(*Person) error) error {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+personColumns+personFrom+
+	return queryEach(ctx, s.db, scanPersonRow, fn, "SELECT "+personColumns+personFrom+
 		" WHERE p.owner_id = ? AND p.update_id > ? AND p.update_id < ? ORDER BY p.update_id", ownerID, r.After, r.Before)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		p, err := scanPerson(rows)
-		if err != nil {
-			return err
-		}
-		if err := fn(p); err != nil {
-			return err
-		}
-	}
-	return rows.Err()
 }
 
 // Deletion is an audited removal: ID orders it for sync and EntityID is the removed row.
@@ -181,23 +115,13 @@ type Deletion struct {
 }
 
 func (s *Store) syncDeletions(ctx context.Context, query string, args []any, fn func(Deletion) error) error {
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
+	return queryEach(ctx, s.db, func(row rowScanner) (Deletion, error) {
 		var d Deletion
 		var at string
-		if err := rows.Scan(&d.ID, &d.EntityID, &d.AssetID, &at); err != nil {
-			return err
-		}
+		err := row.Scan(&d.ID, &d.EntityID, &d.AssetID, &at)
 		d.At = parseTime(at)
-		if err := fn(d); err != nil {
-			return err
-		}
-	}
-	return rows.Err()
+		return d, err
+	}, fn, query, args...)
 }
 
 func (s *Store) SyncPersonDeletions(ctx context.Context, ownerID string, r SyncRange, fn func(Deletion) error) error {
@@ -206,22 +130,8 @@ func (s *Store) SyncPersonDeletions(ctx context.Context, ownerID string, r SyncR
 }
 
 func (s *Store) SyncFaces(ctx context.Context, ownerID string, r SyncRange, fn func(*AssetFace) error) error {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+faceColumns+
+	return queryEach(ctx, s.db, scanFace, fn, "SELECT "+faceColumns+
 		" FROM asset_faces WHERE owner_id = ? AND update_id > ? AND update_id < ? ORDER BY update_id", ownerID, r.After, r.Before)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		f, err := scanFace(rows)
-		if err != nil {
-			return err
-		}
-		if err := fn(f); err != nil {
-			return err
-		}
-	}
-	return rows.Err()
 }
 
 func (s *Store) SyncFaceDeletions(ctx context.Context, ownerID string, r SyncRange, fn func(Deletion) error) error {

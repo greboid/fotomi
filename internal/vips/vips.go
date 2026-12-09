@@ -184,32 +184,34 @@ func (i *Image) Height() int { return int(vipsImageGetHeight(i.ptr)) }
 
 // JPEG strips metadata.
 func (i *Image) JPEG(quality int) ([]byte, error) {
-	var buf *byte
-	var size uint64
-	if vipsJpegsaveBuffer(i.ptr, &buf, &size, "Q", int32(quality), "keep", keepNone, 0) != 0 {
-		return nil, lastError()
-	}
-	return copyAndFree(buf, size), nil
+	return save(func(buf **byte, size *uint64) int32 {
+		return vipsJpegsaveBuffer(i.ptr, buf, size, "Q", int32(quality), "keep", keepNone, 0)
+	})
 }
 
 // WebP strips metadata.
 func (i *Image) WebP(quality int) ([]byte, error) {
-	var buf *byte
-	var size uint64
-	if vipsWebpsaveBuffer(i.ptr, &buf, &size, "Q", int32(quality), "keep", keepNone, 0) != 0 {
-		return nil, lastError()
-	}
-	return copyAndFree(buf, size), nil
+	return save(func(buf **byte, size *uint64) int32 {
+		return vipsWebpsaveBuffer(i.ptr, buf, size, "Q", int32(quality), "keep", keepNone, 0)
+	})
 }
 
 // PNG strips metadata.
 func (i *Image) PNG() ([]byte, error) {
+	return save(func(buf **byte, size *uint64) int32 {
+		return vipsPngsaveBuffer(i.ptr, buf, size, "keep", keepNone, 0)
+	})
+}
+
+// save copies the buffer written by fn into Go memory and frees the original.
+func save(fn func(buf **byte, size *uint64) int32) ([]byte, error) {
 	var buf *byte
 	var size uint64
-	if vipsPngsaveBuffer(i.ptr, &buf, &size, "keep", keepNone, 0) != 0 {
+	if fn(&buf, &size) != 0 {
 		return nil, lastError()
 	}
-	return copyAndFree(buf, size), nil
+	defer gFree(buf)
+	return append([]byte(nil), unsafe.Slice(buf, size)...), nil
 }
 
 func (i *Image) Close() {
@@ -217,9 +219,4 @@ func (i *Image) Close() {
 		gObjectUnref(i.ptr)
 		i.ptr = 0
 	}
-}
-
-func copyAndFree(buf *byte, size uint64) []byte {
-	defer gFree(buf)
-	return append([]byte(nil), unsafe.Slice(buf, size)...)
 }

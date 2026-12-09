@@ -38,7 +38,7 @@ func (l *SharedLink) Expired(now time.Time) bool {
 const sharedLinkColumns = `id, user_id, key, slug, type, album_id, description, password, expires_at, allow_download,
 	show_metadata, created_at`
 
-func scanSharedLink(row interface{ Scan(...any) error }) (*SharedLink, error) {
+func scanSharedLink(row rowScanner) (*SharedLink, error) {
 	var l SharedLink
 	var expires sql.NullString
 	var created string
@@ -110,20 +110,11 @@ func (s *Store) SharedLinks(ctx context.Context, userID, albumID string) ([]*Sha
 		q += " AND album_id = ?"
 		args = append(args, albumID)
 	}
-	rows, err := s.db.QueryContext(ctx, q+" ORDER BY created_at DESC", args...)
-	if err != nil {
-		return nil, err
+	links, err := queryAll(ctx, s.db, scanSharedLink, q+" ORDER BY created_at DESC", args...)
+	if err == nil && links == nil {
+		links = []*SharedLink{}
 	}
-	defer rows.Close()
-	links := []*SharedLink{}
-	for rows.Next() {
-		l, err := scanSharedLink(rows)
-		if err != nil {
-			return nil, err
-		}
-		links = append(links, l)
-	}
-	return links, rows.Err()
+	return links, err
 }
 
 func (s *Store) SharedLinkByID(ctx context.Context, userID, id string) (*SharedLink, error) {

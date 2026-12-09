@@ -34,7 +34,7 @@ type Session struct {
 
 const userColumns = "id, email, name, COALESCE(oauth_id, ''), is_admin, created_at, updated_at, update_id"
 
-func scanUser(row interface{ Scan(...any) error }) (*User, error) {
+func scanUser(row rowScanner) (*User, error) {
 	var u User
 	var created, updated string
 	if err := row.Scan(&u.ID, &u.Email, &u.Name, &u.OAuthID, &u.IsAdmin, &created, &updated, &u.UpdateID); err != nil {
@@ -101,20 +101,7 @@ func (s *Store) UserByID(ctx context.Context, id string) (*User, error) {
 }
 
 func (s *Store) ListUsers(ctx context.Context) ([]*User, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+userColumns+" FROM users ORDER BY created_at")
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var users []*User
-	for rows.Next() {
-		u, err := scanUser(rows)
-		if err != nil {
-			return nil, err
-		}
-		users = append(users, u)
-	}
-	return users, rows.Err()
+	return queryAll(ctx, s.db, scanUser, "SELECT "+userColumns+" FROM users ORDER BY created_at")
 }
 
 func hashToken(token string) []byte {

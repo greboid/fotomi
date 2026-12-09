@@ -264,21 +264,30 @@ func (m *RGB) Warp(t Affine, w, h int) *RGB {
 	for y := range h {
 		for x := range w {
 			sx, sy := inv.Apply(float64(x), float64(y))
-			x0, y0 := int(math.Floor(sx)), int(math.Floor(sy))
-			fx, fy := sx-float64(x0), sy-float64(y0)
 			o := (y*w + x) * 3
-			for c := range 3 {
-				v := (1-fx)*(1-fy)*m.at(x0, y0, c) + fx*(1-fy)*m.at(x0+1, y0, c) +
-					(1-fx)*fy*m.at(x0, y0+1, c) + fx*fy*m.at(x0+1, y0+1, c)
-				out.Pix[o+c] = clamp8(v)
-			}
+			m.bilinear(sx, sy, false, out.Pix[o:o+3])
 		}
 	}
 	return out
 }
 
-func (m *RGB) at(x, y, c int) float64 {
-	if x < 0 || y < 0 || x >= m.W || y >= m.H {
+// bilinear writes the RGB value at (sx, sy) to dst. Samples outside the image are black, or the
+// nearest edge pixel if clampEdges is set.
+func (m *RGB) bilinear(sx, sy float64, clampEdges bool, dst []uint8) {
+	x0, y0 := int(math.Floor(sx)), int(math.Floor(sy))
+	fx, fy := sx-float64(x0), sy-float64(y0)
+	for c := range 3 {
+		v := (1-fx)*(1-fy)*m.sample(x0, y0, c, clampEdges) + fx*(1-fy)*m.sample(x0+1, y0, c, clampEdges) +
+			(1-fx)*fy*m.sample(x0, y0+1, c, clampEdges) + fx*fy*m.sample(x0+1, y0+1, c, clampEdges)
+		dst[c] = clamp8(v)
+	}
+}
+
+func (m *RGB) sample(x, y, c int, clampEdges bool) float64 {
+	if clampEdges {
+		x = min(max(x, 0), m.W-1)
+		y = min(max(y, 0), m.H-1)
+	} else if x < 0 || y < 0 || x >= m.W || y >= m.H {
 		return 0
 	}
 	return float64(m.Pix[(y*m.W+x)*3+c])

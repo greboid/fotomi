@@ -1,25 +1,13 @@
-"use strict";
+import { $, el, formatDuration } from "./common.js";
 
 const key = decodeURIComponent(location.pathname.split("/")[2] || "");
 const base = `/share/${encodeURIComponent(key)}`;
-const $ = (id) => document.getElementById(id);
 
 let info = null;
 let current = -1;
 
-function el(tag, props = {}, ...children) {
-  const e = Object.assign(document.createElement(tag), props);
-  e.append(...children);
-  return e;
-}
-
 function assetURL(asset, path) {
   return `${base}/assets/${encodeURIComponent(asset.id)}/${path}`;
-}
-
-function formatDuration(ms) {
-  const s = Math.round(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
 async function load() {

@@ -18,6 +18,7 @@ import (
 	"g5d.dev/fotomi/internal/ml"
 	"g5d.dev/fotomi/internal/onnx"
 	"g5d.dev/fotomi/internal/store"
+	"g5d.dev/fotomi/internal/worker"
 )
 
 // ErrUnavailable means the model is disabled or still loading.
@@ -171,35 +172,30 @@ func (a *Analyser) Run(ctx context.Context) {
 		}
 	})
 	a.scheduleMaintenance()
-	for range max(a.config.Workers, 1) {
-		wg.Go(func() {
-			for {
-				select {
-				case <-ctx.Done():
-					return
-				case id := <-a.queue:
-					if err := a.process(ctx, id); err != nil && ctx.Err() == nil {
-						slog.Error("Unable to analyse asset", "asset", id, "error", err)
-					}
-				}
-			}
-		})
-	}
+	worker.Start(ctx, &wg, a.config.Workers, a.queue, "Unable to analyse asset", a.process)
 	wg.Wait()
 	a.modelsMu.Lock()
 	defer a.modelsMu.Unlock()
-	if a.clip != nil {
-		a.clip.Close()
-		a.clip = nil
+	closeModel(&a.clip)
+	closeModel(&a.faces)
+	closeModel(&a.ocr)
+}
+
+func closeModel[T interface {
+	comparable
+	Close()
+}](m *T) {
+	var zero T
+	if *m != zero {
+		(*m).Close()
+		*m = zero
 	}
-	if a.faces != nil {
-		a.faces.Close()
-		a.faces = nil
-	}
-	if a.ocr != nil {
-		a.ocr.Close()
-		a.ocr = nil
-	}
+}
+
+func setModel[T any](mu *sync.RWMutex, dst *T, v T) {
+	mu.Lock()
+	*dst = v
+	mu.Unlock()
 }
 
 func (a *Analyser) load(ctx context.Context) {
@@ -222,9 +218,7 @@ func (a *Analyser) load(ctx context.Context) {
 	}
 	loadModel("clip", a.config.CLIPModel, func(dir string) error {
 		c, err := ml.LoadCLIP(dir, opts)
-		a.modelsMu.Lock()
-		a.clip = c
-		a.modelsMu.Unlock()
+		setModel(&a.modelsMu, &a.clip, c)
 		return err
 	})
 	loadModel("faces", a.config.FaceModel, func(dir string) error {
@@ -232,16 +226,12 @@ func (a *Analyser) load(ctx context.Context) {
 		if f != nil && a.config.MinFaceScore > 0 {
 			f.MinScore = a.config.MinFaceScore
 		}
-		a.modelsMu.Lock()
-		a.faces = f
-		a.modelsMu.Unlock()
+		setModel(&a.modelsMu, &a.faces, f)
 		return err
 	})
 	loadModel("ocr", a.config.OCRModel, func(dir string) error {
 		o, err := ml.LoadOCR(dir, opts)
-		a.modelsMu.Lock()
-		a.ocr = o
-		a.modelsMu.Unlock()
+		setModel(&a.modelsMu, &a.ocr, o)
 		return err
 	})
 	a.modelsMu.Lock()

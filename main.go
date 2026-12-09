@@ -234,6 +234,7 @@ func run() error {
 	root := routeShareHost(shareHost, mux, shareMux)
 
 	handler := middleware.Chain(middleware.WithMiddleware(
+		middleware.Compress(middleware.WithCompressionCheck(compressible)),
 		middleware.CrossOriginProtection(),
 		middleware.ObserveRequests(middleware.WithRequestObserver(func(r *http.Request, res middleware.RequestResult) {
 			slog.Debug("Request",

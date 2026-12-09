@@ -1,6 +1,4 @@
-"use strict";
-
-const $ = (id) => document.getElementById(id);
+import { $, el, formatDuration } from "./common.js";
 
 async function api(path, options = {}) {
   const res = await fetch(`/api${path}`, { credentials: "same-origin", ...options });
@@ -21,13 +19,6 @@ const sendJSON = (method) => (path, body) => api(path, {
 const postJSON = sendJSON("POST");
 const putJSON = sendJSON("PUT");
 const deleteJSON = sendJSON("DELETE");
-
-function el(tag, props = {}, ...children) {
-  const e = document.createElement(tag);
-  Object.assign(e, props);
-  e.append(...children.filter((c) => c !== null && c !== undefined));
-  return e;
-}
 
 const callbackPath = "/auth/login";
 let features = {};
@@ -208,15 +199,6 @@ window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => document.querySelectorAll(".grid").forEach(layoutGrid), 100);
 });
-
-function formatDuration(ms) {
-  if (ms == null) return "";
-  const total = Math.round(ms / 1000);
-  const h = Math.floor(total / 3600);
-  const m = Math.floor(total / 60) % 60;
-  const s = String(total % 60).padStart(2, "0");
-  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
-}
 
 // fetchPage(next) returns { assets, next }.
 function pagedGrid(grid, moreButton, fetchPage, onFirstPage) {

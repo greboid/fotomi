@@ -12,6 +12,7 @@ import (
 
 	"g5d.dev/fotomi/internal/media"
 	"g5d.dev/fotomi/internal/store"
+	"g5d.dev/fotomi/internal/worker"
 )
 
 // Transcoder converts videos that browsers can't play into H.264/AAC MP4s.
@@ -54,20 +55,7 @@ func (t *Transcoder) Run(ctx context.Context, workers int) {
 	}()
 
 	var wg sync.WaitGroup
-	for range max(workers, 1) {
-		wg.Go(func() {
-			for {
-				select {
-				case <-ctx.Done():
-					return
-				case id := <-t.queue:
-					if err := t.Process(ctx, id); err != nil && ctx.Err() == nil {
-						slog.Error("Unable to transcode video", "asset", id, "error", err)
-					}
-				}
-			}
-		})
-	}
+	worker.Start(ctx, &wg, workers, t.queue, "Unable to transcode video", t.Process)
 	wg.Wait()
 }
 

@@ -338,3 +338,78 @@ func parseNullTime(s sql.NullString) *time.Time {
 	t := parseTime(s.String)
 	return &t
 }
+
+type rowScanner interface{ Scan(...any) error }
+
+// eachRow takes the result of QueryContext directly and closes rows.
+func eachRow[T any](rows *sql.Rows, err error, scan func(rowScanner) (T, error), fn func(T) error) error {
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		v, err := scan(rows)
+		if err != nil {
+			return err
+		}
+		if err := fn(v); err != nil {
+			return err
+		}
+	}
+	return rows.Err()
+}
+
+// scanAll returns nil when there are no rows.
+func scanAll[T any](rows *sql.Rows, err error, scan func(rowScanner) (T, error)) ([]T, error) {
+	var out []T
+	err = eachRow(rows, err, scan, func(v T) error {
+		out = append(out, v)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func scanString(row rowScanner) (string, error) {
+	var s string
+	err := row.Scan(&s)
+	return s, err
+}
+
+func scanStrings(rows *sql.Rows, err error) ([]string, error) {
+	return scanAll(rows, err, scanString)
+}
+
+// scanStringMap reads two string columns as key and value.
+func scanStringMap(rows *sql.Rows, err error) (map[string]string, error) {
+	m := map[string]string{}
+	type kv struct{ k, v string }
+	err = eachRow(rows, err, func(row rowScanner) (kv, error) {
+		var p kv
+		err := row.Scan(&p.k, &p.v)
+		return p, err
+	}, func(p kv) error {
+		m[p.k] = p.v
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return m, nil
+}
+
+type querier interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
+func queryAll[T any](ctx context.Context, q querier, scan func(rowScanner) (T, error), query string, args ...any) ([]T, error) {
+	rows, err := q.QueryContext(ctx, query, args...)
+	return scanAll(rows, err, scan)
+}
+
+func queryEach[T any](ctx context.Context, q querier, scan func(rowScanner) (T, error), fn func(T) error, query string, args ...any) error {
+	rows, err := q.QueryContext(ctx, query, args...)
+	return eachRow(rows, err, scan, fn)
+}

@@ -179,7 +179,7 @@ func (s *Server) Register(mux *http.ServeMux) {
 
 	mux.Handle("GET /api/socket.io/", s.sockets)
 
-	mux.Handle("/api/", http.HandlerFunc(s.notFound))
+	mux.Handle("/api/", http.HandlerFunc(s.unknownEndpoint))
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -222,6 +222,11 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 
 func (s *Server) notFound(w http.ResponseWriter, _ *http.Request) {
 	writeError(w, http.StatusNotFound, "Not found")
+}
+
+func (s *Server) unknownEndpoint(w http.ResponseWriter, r *http.Request) {
+	slog.Warn("Request for unknown API endpoint", "method", r.Method, "path", r.URL.Path)
+	s.notFound(w, r)
 }
 
 func formatJSONTime(t time.Time) string {

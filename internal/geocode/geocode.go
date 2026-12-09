@@ -54,11 +54,11 @@ func Load(ctx context.Context, dir, baseURL string) (*Geocoder, error) {
 			return nil, err
 		}
 	}
-	countries, err := readCountries(filepath.Join(dir, countriesFile))
+	countries, err := readNames(filepath.Join(dir, countriesFile), 4)
 	if err != nil {
 		return nil, err
 	}
-	admin1, err := readAdmin1(filepath.Join(dir, admin1File))
+	admin1, err := readNames(filepath.Join(dir, admin1File), 1)
 	if err != nil {
 		return nil, err
 	}
@@ -122,7 +122,8 @@ func eachLine(r io.Reader, fn func([]string)) error {
 	return sc.Err()
 }
 
-func readCountries(path string) (map[string]string, error) {
+// readNames maps the first column to column col. For admin1 the keys are "<country>.<admin1 code>".
+func readNames(path string, col int) (map[string]string, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -130,24 +131,8 @@ func readCountries(path string) (map[string]string, error) {
 	defer f.Close()
 	m := map[string]string{}
 	err = eachLine(f, func(fields []string) {
-		if len(fields) > 4 {
-			m[fields[0]] = fields[4]
-		}
-	})
-	return m, err
-}
-
-// readAdmin1 keys names by "<country>.<admin1 code>".
-func readAdmin1(path string) (map[string]string, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	m := map[string]string{}
-	err = eachLine(f, func(fields []string) {
-		if len(fields) > 1 {
-			m[fields[0]] = fields[1]
+		if len(fields) > col {
+			m[fields[0]] = fields[col]
 		}
 	})
 	return m, err

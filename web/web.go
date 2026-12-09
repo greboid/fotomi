@@ -12,9 +12,19 @@ var static embed.FS
 //go:embed share
 var share embed.FS
 
+// common holds modules imported by both the app and the share page.
+//
+//go:embed common
+var common embed.FS
+
+func serveCommonJS(w http.ResponseWriter, r *http.Request) {
+	http.ServeFileFS(w, r, common, "common/common.js")
+}
+
 func Register(mux *http.ServeMux) {
 	sub, _ := fs.Sub(static, "static")
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(sub)))
+	mux.HandleFunc("GET /static/common.js", serveCommonJS)
 	index := func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFileFS(w, r, sub, "index.html")
 	}
@@ -28,6 +38,7 @@ func RegisterShare(mux *http.ServeMux) {
 	sub, _ := fs.Sub(share, "share")
 	files := http.StripPrefix("/share-static/", http.FileServerFS(sub))
 	mux.Handle("GET /share-static/", shareHeaders(files))
+	mux.Handle("GET /share-static/common.js", shareHeaders(http.HandlerFunc(serveCommonJS)))
 	mux.Handle("GET /share/{key}", shareHeaders(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; "+
 			"img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")

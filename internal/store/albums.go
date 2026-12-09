@@ -49,7 +49,7 @@ const albumSelect = `SELECT al.id, al.owner_id, al.name, al.description, al.thum
 		GROUP BY aa.album_id
 	) m ON m.album_id = al.id`
 
-func scanAlbum(row interface{ Scan(...any) error }) (*Album, error) {
+func scanAlbum(row rowScanner) (*Album, error) {
 	var al Album
 	var created, updated string
 	var start, end, modified sql.NullString
@@ -68,20 +68,13 @@ func scanAlbum(row interface{ Scan(...any) error }) (*Album, error) {
 	return &al, nil
 }
 
+// scanAlbums returns an empty, non-nil slice when there are no rows.
 func scanAlbums(rows *sql.Rows, err error) ([]*Album, error) {
-	if err != nil {
-		return nil, err
+	albums, err := scanAll(rows, err, scanAlbum)
+	if err == nil && albums == nil {
+		albums = []*Album{}
 	}
-	defer rows.Close()
-	albums := []*Album{}
-	for rows.Next() {
-		al, err := scanAlbum(rows)
-		if err != nil {
-			return nil, err
-		}
-		albums = append(albums, al)
-	}
-	return albums, rows.Err()
+	return albums, err
 }
 
 // AlbumByID returns ErrNotFound unless the album belongs to ownerID.

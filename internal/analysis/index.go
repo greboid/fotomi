@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"cmp"
 	"slices"
 	"sync"
 
@@ -98,15 +99,7 @@ func (x *index) search(owner string, vec []float32, maxDistance float32) []Match
 			matches = append(matches, Match{ID: o.ids[i], Distance: d})
 		}
 	}
-	slices.SortFunc(matches, func(a, b Match) int {
-		switch {
-		case a.Distance < b.Distance:
-			return -1
-		case a.Distance > b.Distance:
-			return 1
-		}
-		return 0
-	})
+	slices.SortFunc(matches, func(a, b Match) int { return cmp.Compare(a.Distance, b.Distance) })
 	return matches
 }
 

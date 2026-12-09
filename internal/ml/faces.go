@@ -1,6 +1,7 @@
 package ml
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"path/filepath"
@@ -119,15 +120,7 @@ func clampF(v, lo, hi float64) float64 {
 }
 
 func nms(faces []Face, threshold float64) []Face {
-	slices.SortFunc(faces, func(a, b Face) int {
-		switch {
-		case a.Score > b.Score:
-			return -1
-		case a.Score < b.Score:
-			return 1
-		}
-		return 0
-	})
+	slices.SortFunc(faces, func(a, b Face) int { return cmp.Compare(b.Score, a.Score) })
 	var kept []Face
 	for _, f := range faces {
 		if !slices.ContainsFunc(kept, func(k Face) bool { return iou(f, k) > threshold }) {

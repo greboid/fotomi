@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -249,25 +250,15 @@ func bulkResults(ids []string, failures map[string]string) []bulkIDResponse {
 }
 
 func (s *Server) addAlbumAssets(w http.ResponseWriter, r *http.Request) {
-	al, ok := s.ownedAlbum(w, r)
-	if !ok {
-		return
-	}
-	var req struct {
-		IDs []string `json:"ids"`
-	}
-	if !decodeJSON(w, r, &req) {
-		return
-	}
-	failures, err := s.store.AddAlbumAssets(r.Context(), auth(r).user.ID, al.ID, unique(req.IDs))
-	if err != nil {
-		internalError(w, r, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, bulkResults(req.IDs, failures))
+	s.changeAlbumAssets(w, r, s.store.AddAlbumAssets)
 }
 
 func (s *Server) removeAlbumAssets(w http.ResponseWriter, r *http.Request) {
+	s.changeAlbumAssets(w, r, s.store.RemoveAlbumAssets)
+}
+
+func (s *Server) changeAlbumAssets(w http.ResponseWriter, r *http.Request,
+	change func(ctx context.Context, ownerID, albumID string, assetIDs []string) (map[string]string, error)) {
 	al, ok := s.ownedAlbum(w, r)
 	if !ok {
 		return
@@ -278,7 +269,7 @@ func (s *Server) removeAlbumAssets(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
-	failures, err := s.store.RemoveAlbumAssets(r.Context(), auth(r).user.ID, al.ID, unique(req.IDs))
+	failures, err := change(r.Context(), auth(r).user.ID, al.ID, unique(req.IDs))
 	if err != nil {
 		internalError(w, r, err)
 		return
