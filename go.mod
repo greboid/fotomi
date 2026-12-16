@@ -8,7 +8,7 @@ require (
 	github.com/coder/websocket v1.8.16
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/csmith/envflag/v2 v2.0.0
-	github.com/csmith/middleware v1.4.0
+	github.com/csmith/middleware v1.5.0
 	github.com/csmith/slogflags v1.2.0
 	github.com/ebitengine/purego v0.11.3
 	github.com/gabriel-vasile/mimetype v1.4.16
