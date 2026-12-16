@@ -14,7 +14,7 @@ require (
 	github.com/gabriel-vasile/mimetype v1.4.16
 	go.n16f.net/thumbhash v1.1.0
 	golang.org/x/oauth2 v0.38.0
-	golang.org/x/text v0.44.0
+	golang.org/x/text v0.45.0
 	modernc.org/sqlite v1.64.0
 )
 
