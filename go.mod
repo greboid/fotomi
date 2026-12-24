@@ -11,7 +11,7 @@ require (
 	github.com/csmith/middleware v1.5.0
 	github.com/csmith/slogflags v1.2.0
 	github.com/ebitengine/purego v0.11.3
-	github.com/gabriel-vasile/mimetype v1.4.16
+	github.com/gabriel-vasile/mimetype v1.4.17
 	go.n16f.net/thumbhash v1.1.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/text v0.45.0
