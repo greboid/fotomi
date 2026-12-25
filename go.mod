@@ -5,7 +5,7 @@ go 1.27.1
 require (
 	github.com/abema/go-mp4 v1.8.0
 	github.com/bep/imagemeta v1.2.1
-	github.com/coder/websocket v1.8.16
+	github.com/coder/websocket v1.8.17
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/csmith/envflag/v2 v2.0.0
 	github.com/csmith/middleware v1.5.0
